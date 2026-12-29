@@ -4,7 +4,11 @@ How much unwanted signal can an ECG filter remove while preserving the shape of 
 
 ## Run the project
 
-The project was tested with MATLAB R2026b, Signal Processing Toolbox, DSP System Toolbox, and Wavelet Toolbox. Keep the scripts and the shared filter helper `ecgNotch.m` together. Place the four recording folders beside them using these names:
+The project was tested with MATLAB R2026b, Signal Processing Toolbox, DSP System Toolbox, and Wavelet Toolbox. Keep the scripts and the shared filter helper `ecgNotch.m` together.
+
+### Dataset and setup
+
+The ECG recordings were collected from people performing the four activities listed above. The repository includes the analysis code and summary results. To reproduce those results, place a local copy of the original recordings in these folders beside the MATLAB scripts:
 
 ```text
 Normal.ParticipantID/             # e.g. 1.5.txt
@@ -13,7 +17,9 @@ Handmovement.ParticipantID/
 StationaryWalking.ParticipantID/
 ```
 
-The scripts expect tab-delimited ECG exports with a time column in seconds and channel columns such as `CH1` and `CH2`. Preserve the original headers and filenames. The dataset and generated results are excluded from Git. Running the project from a fresh checkout requires a local copy of the recordings.
+The scripts expect tab-delimited ECG exports with a time column in seconds and channel columns such as `CH1` and `CH2`. Preserve the original export headers and filenames. For the default demo, only `Normal.ParticipantID/1.5.txt` is required. From the repository root, run `isfile(fullfile('Normal.ParticipantID','1.5.txt'))` in MATLAB to check that the file is in place. If you have a different recording in the same export format, set `filePath` at the top of `realtime_ecg_demo.m` to its location.
+
+### Run the scripts
 
 Open the project folder in MATLAB. For a quick preview, run `realtime_ecg_demo` in the Command Window. By default it replays `Normal.ParticipantID/1.5.txt` and shows the raw signal, filtered traces, detected R peaks, and frequency spectrum.
 
@@ -52,6 +58,8 @@ Both filters brought median low-frequency power below 1% in every activity. The 
 
 Waiting longer before releasing samples improved agreement with offline filtering for every activity tested. For normal recordings, median streaming error fell from **−21.3 dB at 0.5 seconds** to **−46.7 dB at 4 seconds**, relative to the offline signal. A more negative value means closer agreement. Step 5 samples up to six retained recordings per activity.
 
-## Demo settings
+## How the real-time demo works
 
-The demo simulates streaming from a recorded file at 500 Hz, using a 12-second buffer, 0.2-second updates, and a 2-second output delay. Its wavelet threshold is half the threshold used in Steps 4 and 5. To replay a random retained recording, run Step 2 and set `filePath = ''` at the top of `realtime_ecg_demo.m`. For playback without real-time pacing, set `realTime = false`.
+Before playback, the demo loads the whole recording, trims one second from each end, selects a channel, resamples it to 500 Hz if needed, and removes a linear trend fitted to the entire signal. The plot labeled “Raw” shows this preprocessed signal. Because the trend estimate uses later samples, reproducing this step during live acquisition would require a different detrending method.
+
+Once the first 12-second buffer is full, the demo advances through the recording in 0.2-second steps. At each step it filters the latest buffer and releases samples from two seconds behind its newest edge to reduce edge effects. Its wavelet threshold is half the threshold used in Steps 4 and 5. To replay a random retained recording, run Step 2 and set `filePath = ''` at the top of `realtime_ecg_demo.m`. For playback without real-time pacing, set `realTime = false`.
